@@ -74,7 +74,7 @@ function slaDurumu(a) {
 
 function slaGostergesi(a) {
   const s = slaDurumu(a);
-  if (!s) return h("span", { class: "soluk kucuk-yazi" }, durumAdi(a.durum) === "Kapandi" ? "Tamamlandı" : "Kapatma bekliyor");
+  if (!s) return h("span", { class: "soluk kucuk-yazi" }, durumAdi(a.durum) === "Kapandi" ? (a.slaAsildi ? "Tamamlandı · SLA aşıldı" : "Tamamlandı") : "Kapatma bekliyor");
   return h("div", { class: `sla ${s.sinif}` }, h("span", { class: "sla-metin" }, s.metin),
     h("div", { class: "sla-ray" }, h("span", { "data-oran": Math.round(s.oran * 100) })));
 }
