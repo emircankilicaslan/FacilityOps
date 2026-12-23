@@ -34,8 +34,7 @@ public class DenetimService(AppDbContext db)
         var sorgu = db.DenetimKayitlari.AsNoTracking().AsQueryable();
         if (!string.IsNullOrWhiteSpace(kullanici))
         {
-            var ad = kullanici.Trim().ToLowerInvariant();
-            sorgu = sorgu.Where(d => d.Kullanici.ToLower() == ad);
+            sorgu = sorgu.Where(Arama.Esit<DenetimKaydi>(d => d.Kullanici, kullanici));
         }
         if (!string.IsNullOrWhiteSpace(islem)) { var i = islem.Trim(); sorgu = sorgu.Where(d => d.Islem == i); }
         if (baslangic is { } b) sorgu = sorgu.Where(d => d.Zaman >= b.ToUniversalTime());
