@@ -160,6 +160,14 @@ public class ArizaServiceTests : IDisposable
         Assert.Equal(["Geciken"], liste.Ogeler.Select(a => a.Baslik));
         Assert.True(liste.Ogeler[0].Gecikmis);
         Assert.Equal(1, (await _svc.OzetAsync()).Gecikmis);
+
+        // Geç kapanan kayıt "gecikmiş" listesinden çıkar ama SLA'nın aşıldığı bilgisi kaybolmaz.
+        var kapanan = await _svc.DetayAsync(kapali.Id);
+        kapanan.SlaSonTarih = kapanan.KapanmaZamani!.Value.AddHours(-1);
+        Assert.False(kapanan.Gecikmis);
+        Assert.True(kapanan.SlaAsildi);
+        kapanan.SlaSonTarih = kapanan.KapanmaZamani.Value.AddHours(1);
+        Assert.False(kapanan.SlaAsildi);
     }
 
     [Fact]
