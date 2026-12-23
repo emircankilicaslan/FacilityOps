@@ -46,6 +46,10 @@ public class ArizaKaydi
 
     [System.ComponentModel.DataAnnotations.Schema.NotMapped]
     public bool Gecikmis => Durum != ArizaDurumu.Kapandi && DateTime.UtcNow > SlaSonTarih;
+
+    /// <summary>SLA süresi aşıldı mı? Kapanan kayıtta kapanış anına göre hesaplanır, kapanınca kaybolmaz.</summary>
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public bool SlaAsildi => (KapanmaZamani ?? DateTime.UtcNow) > SlaSonTarih;
 }
 
 /// <summary>Bir arıza üzerindeki her işlemin denetim kaydı (kim, ne zaman, hangi durumdan hangisine).</summary>
