@@ -173,8 +173,8 @@ public class ArizaService(AppDbContext db)
                 ? sorgu.Where(a => a.Durum != ArizaDurumu.Kapandi && a.SlaSonTarih < simdi)
                 : sorgu.Where(a => a.Durum == ArizaDurumu.Kapandi || a.SlaSonTarih >= simdi);
         }
-        if (!string.IsNullOrWhiteSpace(atanan)) sorgu = sorgu.Where(a => a.AtananKisi != null && a.AtananKisi.ToLower() == atanan.Trim().ToLowerInvariant());
-        if (!string.IsNullOrWhiteSpace(ara)) sorgu = sorgu.Where(a => a.Baslik.ToLower().Contains(ara.Trim().ToLowerInvariant()));
+        if (!string.IsNullOrWhiteSpace(atanan)) sorgu = sorgu.Where(Arama.Esit<ArizaKaydi>(a => a.AtananKisi, atanan));
+        if (!string.IsNullOrWhiteSpace(ara)) sorgu = sorgu.Where(Arama.Icerir<ArizaKaydi>(a => a.Baslik, ara));
         return sorgu;
     }
 
