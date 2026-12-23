@@ -130,12 +130,12 @@ public class ArizaService(AppDbContext db)
             .OrderBy(a => a.Id).ToListAsync();
 
         var sb = new StringBuilder();
-        sb.AppendLine("Id;Istasyon;Baslik;Oncelik;Durum;AtananKisi;Olusturma;SlaSonTarih;Gecikmis");
+        sb.AppendLine("Id;Istasyon;Baslik;Oncelik;Durum;AtananKisi;Olusturma;SlaSonTarih;Gecikmis;SlaAsildi");
         foreach (var a in liste)
             sb.AppendLine(string.Join(';',
                 a.Id, Csv(a.Istasyon?.Ad), Csv(a.Baslik), a.Oncelik, a.Durum, Csv(a.AtananKisi),
                 a.OlusturmaZamani.ToString("yyyy-MM-dd HH:mm"), a.SlaSonTarih.ToString("yyyy-MM-dd HH:mm"),
-                a.Gecikmis ? "Evet" : "Hayir"));
+                a.Gecikmis ? "Evet" : "Hayir", a.SlaAsildi ? "Evet" : "Hayir"));
 
         return [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(sb.ToString())];
     }
@@ -146,9 +146,9 @@ public class ArizaService(AppDbContext db)
         var liste = await Filtrele(durum, oncelik, gecikmis).Include(a => a.Istasyon)
             .OrderBy(a => a.Id).Take(10_000).ToListAsync();
         return Xlsx.Olustur("Arızalar",
-            ["Id", "İstasyon", "Başlık", "Öncelik", "Durum", "Atanan kişi", "Oluşturma (UTC)", "SLA son tarih (UTC)", "Gecikmiş"],
+            ["Id", "İstasyon", "Başlık", "Öncelik", "Durum", "Atanan kişi", "Oluşturma (UTC)", "SLA son tarih (UTC)", "Gecikmiş", "SLA aşıldı"],
             liste.Select(a => (IReadOnlyList<object?>)
-                [a.Id, a.Istasyon?.Ad, a.Baslik, a.Oncelik.ToString(), a.Durum.ToString(), a.AtananKisi, a.OlusturmaZamani, a.SlaSonTarih, a.Gecikmis]));
+                [a.Id, a.Istasyon?.Ad, a.Baslik, a.Oncelik.ToString(), a.Durum.ToString(), a.AtananKisi, a.OlusturmaZamani, a.SlaSonTarih, a.Gecikmis, a.SlaAsildi]));
     }
 
     /// <summary>CSV alanını kaçışlar; =, +, -, @ ile başlayan değerlere ' ekleyerek formül enjeksiyonunu önler.</summary>
