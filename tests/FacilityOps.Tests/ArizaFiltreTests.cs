@@ -57,6 +57,54 @@ public class ArizaFiltreTests : IDisposable
         Assert.Equal(["Sinyalizasyon arızası"], sonuc.Ogeler.Select(x => x.Baslik));
     }
 
+    [Theory]
+    [InlineData("çelik")]
+    [InlineData("ÇELİK")]
+    [InlineData("Çelik")]
+    [InlineData("ÇELIK")]
+    [InlineData("ışık")]
+    [InlineData("IŞIK")]
+    [InlineData("ışik")]
+    [InlineData("ÖĞRENCİ")]
+    [InlineData("öğrenci")]
+    [InlineData("ŞEBEKE")]
+    [InlineData("ÜNİTE")]
+    public async Task Listele_AraFiltresi_TurkceHarfleriBuyukKucukAyirmadanBulur(string ara)
+    {
+        await Yeni("ÇELİK kapı kilidi");
+        await Yeni("Işık direği ÖĞRENCİ geçidi");
+        await Yeni("şebeke üniteleri");
+        await Yeni("Radar");
+
+        var sonuc = await _svc.ListeleAsync(null, null, null, ara: ara);
+
+        var beklenen = Arama.Katla(ara) switch
+        {
+            "çelik" => "ÇELİK kapı kilidi",
+            "işik" => "Işık direği ÖĞRENCİ geçidi",
+            "öğrenci" => "Işık direği ÖĞRENCİ geçidi",
+            "şebeke" => "şebeke üniteleri",
+            "ünite" => "şebeke üniteleri",
+            _ => throw new InvalidOperationException(ara),
+        };
+        Assert.Equal([beklenen], sonuc.Ogeler.Select(x => x.Baslik));
+    }
+
+    [Fact]
+    public async Task Listele_AtananFiltresi_TurkceIsimlerdeBuyukKucukHarfDuyarsizdir()
+    {
+        var a = await Yeni("Sinyal");
+        var b = await Yeni("Radar");
+        await _svc.AtaAsync(a.Id, "İbrahim Çelik", "mudur");
+        await _svc.AtaAsync(b.Id, "Işıl Öz", "mudur");
+
+        var ibrahim = await _svc.ListeleAsync(null, null, null, atanan: "IBRAHİM ÇELİK");
+        var isil = await _svc.ListeleAsync(null, null, null, atanan: "ışıl öz");
+
+        Assert.Equal(["Sinyal"], ibrahim.Ogeler.Select(x => x.Baslik));
+        Assert.Equal(["Radar"], isil.Ogeler.Select(x => x.Baslik));
+    }
+
     [Fact]
     public async Task Listele_FiltreleriBirlestirir()
     {
