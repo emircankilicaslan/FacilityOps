@@ -15,7 +15,7 @@ namespace FacilityOps.Api.Data.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "8.0.11");
+            modelBuilder.HasAnnotation("ProductVersion", "8.0.34");
 
             modelBuilder.Entity("FacilityOps.Api.Domain.ArizaGecmisi", b =>
                 {
@@ -69,6 +69,9 @@ namespace FacilityOps.Api.Data.Migrations
                     b.Property<string>("Baslik")
                         .IsRequired()
                         .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("CozulmeZamani")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("Durum")
