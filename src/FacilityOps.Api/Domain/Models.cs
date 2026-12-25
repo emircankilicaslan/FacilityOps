@@ -42,14 +42,17 @@ public class ArizaKaydi
     /// <summary>Önceliğe göre hesaplanan hedef çözüm zamanı (SLA).</summary>
     public DateTime SlaSonTarih { get; set; }
 
+    /// <summary>Arızanın "Çözüldü" olarak işaretlendiği an; SLA bu ana göre ölçülür.</summary>
+    public DateTime? CozulmeZamani { get; set; }
+
     public DateTime? KapanmaZamani { get; set; }
 
     [System.ComponentModel.DataAnnotations.Schema.NotMapped]
-    public bool Gecikmis => Durum != ArizaDurumu.Kapandi && DateTime.UtcNow > SlaSonTarih;
+    public bool Gecikmis => Durum is ArizaDurumu.Acik or ArizaDurumu.Atandi && DateTime.UtcNow > SlaSonTarih;
 
-    /// <summary>SLA süresi aşıldı mı? Kapanan kayıtta kapanış anına göre hesaplanır, kapanınca kaybolmaz.</summary>
+    /// <summary>SLA süresi aşıldı mı? Çözülen kayıtta çözüm anına göre hesaplanır; geç kapatma SLA'yı etkilemez.</summary>
     [System.ComponentModel.DataAnnotations.Schema.NotMapped]
-    public bool SlaAsildi => (KapanmaZamani ?? DateTime.UtcNow) > SlaSonTarih;
+    public bool SlaAsildi => (CozulmeZamani ?? KapanmaZamani ?? DateTime.UtcNow) > SlaSonTarih;
 }
 
 /// <summary>Bir arıza üzerindeki her işlemin denetim kaydı (kim, ne zaman, hangi durumdan hangisine).</summary>

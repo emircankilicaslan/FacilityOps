@@ -72,6 +72,7 @@ public class ArizaService(AppDbContext db)
         var eski = ariza.Durum;
         GecisKontrol(ariza, ArizaDurumu.Cozuldu);
         ariza.Durum = ArizaDurumu.Cozuldu;
+        ariza.CozulmeZamani = DateTime.UtcNow;
         await GecmiseYazAsync(ariza, "Cozuldu", eski, islemYapan);
         return ariza;
     }
@@ -111,7 +112,7 @@ public class ArizaService(AppDbContext db)
                 .Select(g => new { g.Key, Say = g.Count() }).ToListAsync())
             .ToDictionary(x => x.Key.ToString(), x => x.Say);
         var simdi = DateTime.UtcNow;
-        var gecikmis = await db.Arizalar.CountAsync(a => a.Durum != ArizaDurumu.Kapandi && a.SlaSonTarih < simdi);
+        var gecikmis = await db.Arizalar.CountAsync(a => (a.Durum == ArizaDurumu.Acik || a.Durum == ArizaDurumu.Atandi) && a.SlaSonTarih < simdi);
         return new ArizaOzeti(durumlar, gecikmis);
     }
 
@@ -170,8 +171,8 @@ public class ArizaService(AppDbContext db)
         {
             var simdi = DateTime.UtcNow;
             sorgu = gecikmis.Value
-                ? sorgu.Where(a => a.Durum != ArizaDurumu.Kapandi && a.SlaSonTarih < simdi)
-                : sorgu.Where(a => a.Durum == ArizaDurumu.Kapandi || a.SlaSonTarih >= simdi);
+                ? sorgu.Where(a => (a.Durum == ArizaDurumu.Acik || a.Durum == ArizaDurumu.Atandi) && a.SlaSonTarih < simdi)
+                : sorgu.Where(a => a.Durum == ArizaDurumu.Cozuldu || a.Durum == ArizaDurumu.Kapandi || a.SlaSonTarih >= simdi);
         }
         if (!string.IsNullOrWhiteSpace(atanan)) sorgu = sorgu.Where(Arama.Esit<ArizaKaydi>(a => a.AtananKisi, atanan));
         if (!string.IsNullOrWhiteSpace(ara)) sorgu = sorgu.Where(Arama.Icerir<ArizaKaydi>(a => a.Baslik, ara));

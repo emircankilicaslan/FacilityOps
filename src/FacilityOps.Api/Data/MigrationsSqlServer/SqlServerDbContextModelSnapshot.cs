@@ -17,7 +17,7 @@ namespace FacilityOps.Api.Data.MigrationsSqlServer
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.11")
+                .HasAnnotation("ProductVersion", "8.0.34")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -56,7 +56,7 @@ namespace FacilityOps.Api.Data.MigrationsSqlServer
 
                     b.HasIndex("ArizaId");
 
-                    b.ToTable("ArizaGecmisleri", (string)null);
+                    b.ToTable("ArizaGecmisleri");
                 });
 
             modelBuilder.Entity("FacilityOps.Api.Domain.ArizaKaydi", b =>
@@ -79,6 +79,9 @@ namespace FacilityOps.Api.Data.MigrationsSqlServer
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("CozulmeZamani")
+                        .HasColumnType("datetime2");
 
                     b.Property<int>("Durum")
                         .HasColumnType("int");
@@ -106,7 +109,7 @@ namespace FacilityOps.Api.Data.MigrationsSqlServer
 
                     b.HasIndex("Durum", "Oncelik");
 
-                    b.ToTable("Arizalar", (string)null);
+                    b.ToTable("Arizalar");
                 });
 
             modelBuilder.Entity("FacilityOps.Api.Domain.DenetimKaydi", b =>
@@ -154,7 +157,7 @@ namespace FacilityOps.Api.Data.MigrationsSqlServer
 
                     b.HasIndex("Zaman");
 
-                    b.ToTable("DenetimKayitlari", (string)null);
+                    b.ToTable("DenetimKayitlari");
                 });
 
             modelBuilder.Entity("FacilityOps.Api.Domain.Istasyon", b =>
@@ -177,7 +180,7 @@ namespace FacilityOps.Api.Data.MigrationsSqlServer
 
                     b.HasKey("Id");
 
-                    b.ToTable("Istasyonlar", (string)null);
+                    b.ToTable("Istasyonlar");
                 });
 
             modelBuilder.Entity("FacilityOps.Api.Domain.Kullanici", b =>
@@ -214,7 +217,7 @@ namespace FacilityOps.Api.Data.MigrationsSqlServer
                     b.HasIndex("KullaniciAdi")
                         .IsUnique();
 
-                    b.ToTable("Kullanicilar", (string)null);
+                    b.ToTable("Kullanicilar");
                 });
 
             modelBuilder.Entity("FacilityOps.Api.Domain.YenilemeTokeni", b =>
@@ -249,7 +252,7 @@ namespace FacilityOps.Api.Data.MigrationsSqlServer
                     b.HasIndex("TokenOzeti")
                         .IsUnique();
 
-                    b.ToTable("YenilemeTokenleri", (string)null);
+                    b.ToTable("YenilemeTokenleri");
                 });
 
             modelBuilder.Entity("FacilityOps.Api.Domain.ArizaGecmisi", b =>

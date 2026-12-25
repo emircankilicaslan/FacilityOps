@@ -171,6 +171,26 @@ public class ArizaServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ZamanindaCozulupGecKapatilanKayit_SlaAsilmisSayilmaz()
+    {
+        var a = await Yeni("Zamanında çözülen", Oncelik.Kritik);
+        await _svc.AtaAsync(a.Id, "x", "u");
+        var cozulen = await _svc.CozAsync(a.Id, "u");
+        Assert.NotNull(cozulen.CozulmeZamani);
+
+        // SLA süresi çözümden sonra doluyor, kapatma ise süre dolduktan sonra yapılıyor.
+        cozulen.SlaSonTarih = DateTime.UtcNow.AddMilliseconds(50);
+        await _db.SaveChangesAsync();
+        await Task.Delay(120);
+
+        Assert.False(cozulen.Gecikmis);
+        Assert.Equal(0, (await _svc.OzetAsync()).Gecikmis);
+        Assert.Empty((await _svc.ListeleAsync(null, null, gecikmis: true)).Ogeler);
+        var kapanan = await _svc.KapatAsync(a.Id, "yonetici");
+        Assert.False(kapanan.SlaAsildi);
+    }
+
+    [Fact]
     public async Task Ozet_DurumSayilariniVerir()
     {
         var a = await Yeni("A");
