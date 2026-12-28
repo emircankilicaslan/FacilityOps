@@ -10,7 +10,7 @@ Kurumsal projelerde yaygın kullanılan yığınla geliştirildi: ASP.NET Core, 
 - **SLA takibi:** Öncelik başına hedef çözüm süresi (Kritik 4 saat, Yüksek 24 saat, Normal 72 saat, Düşük 7 gün); geciken kayıtlar filtrelenir ve özette sayılır.
 - **Arıza işlem geçmişi:** Her arıza işlemi (kim, ne zaman, hangi durumdan hangisine) `/arizalar/{id}/gecmis` ile izlenebilir; durum değişikliği ve kayıt aynı işlemde yazılır.
 - **Genel denetim kaydı (audit log):** Giriş ve başarısız giriş, kullanıcı kaydı, şifre değişimi, rol/durum değişikliği, istasyon ekleme ve yenileme tokenı tekrar kullanımı (güvenlik olayı) `DenetimKayitlari` tablosuna yazılır; yalnızca Yönetici `/denetim` ile sorgular (kullanıcı, işlem, tarih süzgeci, sayfalama). Kayıt, asıl değişiklikle aynı işlemde (atomik) yazılır; parola ve token kayda girmez.
-- **Kimlik doğrulama ve yetki:** JWT, rol bazlı (Personel / Yönetici); şifreler PBKDF2 ile hashlenir.
+- **Kimlik doğrulama ve yetki:** JWT, rol bazlı (Personel / Yönetici): atama ve istasyon ekleme Yönetici'ye, çözme Yönetici'ye veya atanan kişiye açıktır; şifreler PBKDF2 ile hashlenir.
 - **Sayfalama ve filtreleme:** durum, öncelik, gecikme; sayfa boyutu üst sınırlı (100).
 - **Dışa aktarma** (yalnızca Yönetici): arızalar CSV (Excel uyumlu, UTF-8 BOM, formül enjeksiyonuna karşı kaçışlı) ve **Excel (.xlsx)**; denetim kaydı Excel. Excel'de metin hücreleri her zaman düz metin yazılır, `=…` ile başlayan girdi formül olarak çalışmaz.
 - **Dayanıklılık ve güvenlik:** RFC 7807 hata yanıtları, beklenmeyen hatalarda ayrıntı sızdırmama, giriş uçlarında hız sınırı (429), güvenlik başlıkları, `/saglik` sağlık ucu.
@@ -157,7 +157,9 @@ docker run -p 8080:8080 -e Jwt__Key=<en-az-32-karakterlik-gizli-anahtar> -e Jwt_
 - Süresi dolmuş yenileme tokenı kayıtları arka planda düzenli silinir (`Jwt__TemizlikDakika`, varsayılan 60; 0 kapatır; `Jwt__TemizlikSaklamaSaat`, varsayılan 24). İptal edilmiş ama süresi dolmamış kayıtlar bilerek tutulur: tekrar kullanım (çalınma) tespiti bunlara dayanır.
 - Şifre değişince, kullanıcı pasife alınınca veya rolü değişince o kullanıcının yenileme tokenları iptal edilir. Daha önce verilmiş erişim tokenı en fazla erişim süresi kadar (15 dk) geçerli kalır.
 - Sistemde en az bir aktif Yönetici kalmalıdır; son yönetici pasife alınamaz ya da rolü düşürülemez (409).
-- Arıza kapatma (`/kapat`) ve CSV dışa aktarma yalnızca Yönetici'ye açıktır; diğer uç noktalar giriş yapmış herkese.
+- İstasyon ekleme, arıza atama (`/ata`), kapatma (`/kapat`) ve dışa aktarma yalnızca Yönetici'ye açıktır.
+- Arızayı (`/coz`) yalnızca Yönetici veya atanan kişi (atanan adı kullanıcı adıyla eşleşiyorsa) çözebilir.
+- Arıza açma ve okuma uçları giriş yapmış herkese açıktır.
 
 ## Uç noktalar
 | Yöntem | Yol | Açıklama |
@@ -167,12 +169,12 @@ docker run -p 8080:8080 -e Jwt__Key=<en-az-32-karakterlik-gizli-anahtar> -e Jwt_
 | POST | `/auth/sifre-degistir` | Kendi şifreni değiştir; diğer oturumlar kapanır |
 | GET | `/kullanicilar` | Kullanıcı listesi (Yönetici) |
 | PUT | `/kullanicilar/{id}/rol`, `/kullanicilar/{id}/durum` | Rol (Personel/Yonetici) ve aktif/pasif değiştir (Yönetici) |
-| POST/GET | `/istasyonlar` | İstasyon ekle / listele |
+| POST/GET | `/istasyonlar` | İstasyon ekle (Yönetici) / listele |
 | POST | `/arizalar` | Arıza aç (SLA hesaplanır) |
 | GET | `/arizalar?durum=&oncelik=&gecikmis=&sayfa=&boyut=` | Sayfalı, filtreli liste |
 | GET | `/arizalar/ozet` | Durum bazında sayılar ve geciken adedi |
 | GET | `/arizalar/{id}/gecmis` | Denetim kaydı |
-| POST | `/arizalar/{id}/ata`, `/coz` | Atama, çözme |
+| POST | `/arizalar/{id}/ata`, `/coz` | Atama (Yönetici), çözme (atanan veya Yönetici) |
 | POST | `/arizalar/{id}/kapat` | Kapatma (Yönetici) |
 | GET | `/arizalar/disa-aktar`, `/arizalar/disa-aktar.xlsx` | CSV / Excel (Yönetici) |
 | GET | `/denetim?kullanici=&islem=&baslangic=&bitis=&sayfa=&boyut=` | Genel denetim kaydı (Yönetici) |
@@ -180,7 +182,7 @@ docker run -p 8080:8080 -e Jwt__Key=<en-az-32-karakterlik-gizli-anahtar> -e Jwt_
 | GET | `/saglik` | Sağlık kontrolü |
 
 ## Testler
-xUnit ile 116 test: iş kuralları ve SLA (SQLite in-memory), sayfalama, arıza işlem geçmişi, genel denetim kaydı (giriş ve başarısız giriş, rol/durum/şifre/istasyon işlemleri, token tekrar kullanımı, parola ve token'ın kayda girmemesi, yalnızca Yönetici erişimi, süzgeç ve sayfalama), CSV ve Excel çıktısı (formül enjeksiyonu koruması) ve `WebApplicationFactory` ile uçtan uca API akışı (arayüz sunumu ve içerik güvenlik politikası, giriş, token yenileme ve tekrar kullanım koruması, şifre değiştirme, kullanıcı yönetimi, rol kontrolü, hız sınırı, hata biçimi, güvenlik başlıkları).
+xUnit ile 117 test: iş kuralları ve SLA (SQLite in-memory), sayfalama, arıza işlem geçmişi, genel denetim kaydı (giriş ve başarısız giriş, rol/durum/şifre/istasyon işlemleri, token tekrar kullanımı, parola ve token'ın kayda girmemesi, yalnızca Yönetici erişimi, süzgeç ve sayfalama), CSV ve Excel çıktısı (formül enjeksiyonu koruması) ve `WebApplicationFactory` ile uçtan uca API akışı (arayüz sunumu ve içerik güvenlik politikası, giriş, token yenileme ve tekrar kullanım koruması, şifre değiştirme, kullanıcı yönetimi, rol kontrolü, hız sınırı, hata biçimi, güvenlik başlıkları).
 **SQL Server testleri** (3 test) uygulamayı `Database:Provider=SqlServer` ile gerçek bir SQL Server'a karşı çalıştırır: migration'ların uygulanması, benzersiz dizinler ve kısıtlı yabancı anahtar, büyük/küçük harf duyarsız arama, durum akışı, denetim kaydı ve Excel çıktısı. Her çalıştırma kendi geçici veritabanını kurar ve siler; `FACILITYOPS_TEST_SQL` tanımlı değilse atlanır:
 ```powershell
 $env:FACILITYOPS_TEST_SQL = 'Server=(localdb)\mssqllocaldb;Integrated Security=true;TrustServerCertificate=True'

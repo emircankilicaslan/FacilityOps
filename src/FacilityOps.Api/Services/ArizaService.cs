@@ -5,6 +5,9 @@ using FacilityOps.Api.Domain;
 
 namespace FacilityOps.Api.Services;
 
+/// <summary>Oturum geçerli ama bu işlem için yetki yok (403).</summary>
+public class YetkiYokException(string mesaj) : Exception(mesaj);
+
 /// <summary>İş kurallarını (durum geçişleri, doğrulama, denetim kaydı) endpoint'lerden ayrı tutar; test edilebilir.</summary>
 public class ArizaService(AppDbContext db)
 {
@@ -66,9 +69,13 @@ public class ArizaService(AppDbContext db)
         return ariza;
     }
 
-    public async Task<ArizaKaydi> CozAsync(int id, string islemYapan)
+    /// <summary>Yönetici her arızayı, diğer kullanıcılar yalnızca kendilerine atananı çözebilir.</summary>
+    public async Task<ArizaKaydi> CozAsync(int id, string islemYapan, bool yonetici)
     {
         var ariza = await GetirAsync(id);
+        // Kullanıcı adları kayıtta küçük harfe çevrilir; atanan kişi serbest metin olduğu için aynı biçimde karşılaştırılır.
+        if (!yonetici && ariza.AtananKisi?.ToLowerInvariant() != islemYapan)
+            throw new YetkiYokException("Arızayı yalnızca atanan kişi veya yönetici çözebilir.");
         var eski = ariza.Durum;
         GecisKontrol(ariza, ArizaDurumu.Cozuldu);
         ariza.Durum = ArizaDurumu.Cozuldu;

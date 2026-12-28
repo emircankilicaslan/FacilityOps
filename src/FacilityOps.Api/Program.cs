@@ -117,6 +117,7 @@ app.Use(async (ctx, next) =>
 {
     try { await next(); }
     catch (KeyNotFoundException e) { await Hata(ctx, 404, "Bulunamadı", e.Message); }
+    catch (YetkiYokException e) { await Hata(ctx, 403, "Yetki yok", e.Message); }
     catch (UnauthorizedAccessException e) { await Hata(ctx, 401, "Yetkisiz", e.Message); }
     catch (ArgumentException e) { await Hata(ctx, 400, "Geçersiz istek", e.Message); }
     catch (InvalidOperationException e) { await Hata(ctx, 409, "Çakışma", e.Message); }
@@ -192,7 +193,7 @@ korumali.MapPost("/istasyonlar", async (IstasyonOlustur istek, AppDbContext db, 
     Denetim.Ekle(db, u.Identity?.Name, u.FindFirstValue(ClaimTypes.Role), "IstasyonOlusturuldu", "Istasyon", null, $"{i.Ad} · {i.Sehir}");
     await db.SaveChangesAsync();
     return Results.Created($"/istasyonlar/{i.Id}", i);
-});
+}).RequireAuthorization("YoneticiPolitikasi");
 
 korumali.MapGet("/istasyonlar", (AppDbContext db) => db.Istasyonlar.AsNoTracking().OrderBy(i => i.Ad).ToListAsync());
 
@@ -218,9 +219,10 @@ korumali.MapGet("/arizalar/disa-aktar.xlsx", async (ArizaDurumu? durum, Oncelik?
     .RequireAuthorization("YoneticiPolitikasi");
 
 korumali.MapPost("/arizalar/{id:int}/ata", (int id, ArizaAta istek, ArizaService s, ClaimsPrincipal u) =>
-    s.AtaAsync(id, istek.Kisi, u.Identity?.Name ?? ""));
+        s.AtaAsync(id, istek.Kisi, u.Identity?.Name ?? ""))
+    .RequireAuthorization("YoneticiPolitikasi");
 korumali.MapPost("/arizalar/{id:int}/coz", (int id, ArizaService s, ClaimsPrincipal u) =>
-    s.CozAsync(id, u.Identity?.Name ?? ""));
+    s.CozAsync(id, u.Identity?.Name ?? "", u.IsInRole(Roller.Yonetici)));
 korumali.MapPost("/arizalar/{id:int}/kapat", (int id, ArizaService s, ClaimsPrincipal u) =>
         s.KapatAsync(id, u.Identity?.Name ?? ""))
     .RequireAuthorization("YoneticiPolitikasi");
