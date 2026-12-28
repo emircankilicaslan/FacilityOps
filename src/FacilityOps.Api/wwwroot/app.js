@@ -544,12 +544,12 @@ function cekmeceCiz(a, gecmis) {
 
   const atanan = h("input", { placeholder: "Atanacak kişi", maxlength: "100", "aria-label": "Atanacak kişi", value: a.atananKisi || "" });
   const eylemler = [];
-  if (d === "Acik" || d === "Atandi") {
+  if (yonetici() && (d === "Acik" || d === "Atandi")) {
     eylemler.push(h("div", { class: "atama-satiri" }, atanan,
       h("button", { class: "dugme ikincil", onclick: () => { if (atanan.value.trim()) islem("ata", { kisi: atanan.value.trim() }); } }, d === "Acik" ? "Ata" : "Yeniden ata")));
   }
   const alt = [];
-  if (d === "Atandi") alt.push(h("button", { class: "dugme basari-dugme", onclick: () => islem("coz") }, "Çözüldü olarak işaretle"));
+  if (d === "Atandi" && (yonetici() || a.atananKisi?.toLowerCase() === durum.ben.ad)) alt.push(h("button", { class: "dugme basari-dugme", onclick: () => islem("coz") }, "Çözüldü olarak işaretle"));
   if (yonetici() && d !== "Kapandi") alt.push(h("button", { class: "dugme tehlike", onclick: () => islem("kapat") }, "Kapat"));
 
   doldur($("#cekmece-icerik"),
@@ -579,7 +579,7 @@ function cekmeceCiz(a, gecmis) {
 async function istasyonlarSayfasi() {
   durum.istasyonlar = await api("/istasyonlar");
   $("#sayfa-alt").textContent = `${durum.istasyonlar.length} istasyon`;
-  $("#ust-eylem").replaceChildren(h("button", { class: "dugme birincil", onclick: () => formDialog({
+  if (yonetici()) $("#ust-eylem").replaceChildren(h("button", { class: "dugme birincil", onclick: () => formDialog({
     baslik: "Yeni istasyon", onay: "Ekle",
     alanlar: [alan("Ad", h("input", { name: "ad", required: true, maxlength: "100" }), true), alan("Şehir", h("input", { name: "sehir", required: true, maxlength: "50" }), true)],
     gonder: async (f) => { await api("/istasyonlar", { yontem: "POST", govde: { ad: f.get("ad").trim(), sehir: f.get("sehir").trim() } }); duyur("basari", "İstasyon eklendi."); await istasyonlarSayfasi(); },
@@ -587,7 +587,7 @@ async function istasyonlarSayfasi() {
   const tablo = durum.istasyonlar.length
     ? h("div", { class: "tablo-kap" }, h("table", {}, h("thead", {}, h("tr", {}, ["#", "İstasyon", "Şehir"].map((b) => h("th", {}, b)))),
         h("tbody", {}, durum.istasyonlar.map((i) => h("tr", {}, h("td", {}, h("code", {}, `#${i.id}`)), h("td", {}, h("strong", {}, i.ad)), h("td", {}, i.sehir))))))
-    : bosDurum("Henüz istasyon yok", "Arıza açabilmek için önce bir istasyon ekleyin.");
+    : bosDurum("Henüz istasyon yok", yonetici() ? "Arıza açabilmek için önce bir istasyon ekleyin." : "Arıza açabilmek için yöneticinin istasyon eklemesi gerekir.");
   $("#icerik").replaceChildren(h("section", { class: "kart" }, tablo));
 }
 

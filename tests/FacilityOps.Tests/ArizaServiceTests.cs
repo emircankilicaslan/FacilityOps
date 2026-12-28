@@ -68,7 +68,7 @@ public class ArizaServiceTests : IDisposable
     {
         var a = await Yeni("Trafo ısınması", Oncelik.Yuksek);
         await _svc.AtaAsync(a.Id, "Ayşe", "mudur");
-        await _svc.CozAsync(a.Id, "ayse");
+        await _svc.CozAsync(a.Id, "ayse", yonetici: true);
         var son = await _svc.KapatAsync(a.Id, "mudur");
 
         Assert.Equal(ArizaDurumu.Kapandi, son.Durum);
@@ -88,7 +88,7 @@ public class ArizaServiceTests : IDisposable
     {
         var a = await Yeni("Denetim");
         await _svc.AtaAsync(a.Id, "Ayşe", "mudur");
-        await _svc.CozAsync(a.Id, "ayse");
+        await _svc.CozAsync(a.Id, "ayse", yonetici: true);
 
         var gecmis = await _svc.GecmisAsync(a.Id);
 
@@ -102,7 +102,7 @@ public class ArizaServiceTests : IDisposable
     public async Task Gecmis_BasarisizGecis_KayitEklemez()
     {
         var a = await Yeni("Geçersiz geçiş");
-        await Assert.ThrowsAsync<InvalidOperationException>(() => _svc.CozAsync(a.Id, "x"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _svc.CozAsync(a.Id, "x", yonetici: true));
         Assert.Single(await _svc.GecmisAsync(a.Id));
     }
 
@@ -149,7 +149,7 @@ public class ArizaServiceTests : IDisposable
         await Yeni("Zamanında");
         var kapali = await Yeni("Kapalı");
         await _svc.AtaAsync(kapali.Id, "x", "u");
-        await _svc.CozAsync(kapali.Id, "u");
+        await _svc.CozAsync(kapali.Id, "u", yonetici: true);
         await _svc.KapatAsync(kapali.Id, "u");
 
         foreach (var id in new[] { gec.Id, kapali.Id })
@@ -175,7 +175,7 @@ public class ArizaServiceTests : IDisposable
     {
         var a = await Yeni("Zamanında çözülen", Oncelik.Kritik);
         await _svc.AtaAsync(a.Id, "x", "u");
-        var cozulen = await _svc.CozAsync(a.Id, "u");
+        var cozulen = await _svc.CozAsync(a.Id, "u", yonetici: true);
         Assert.NotNull(cozulen.CozulmeZamani);
 
         // SLA süresi çözümden sonra doluyor, kapatma ise süre dolduktan sonra yapılıyor.

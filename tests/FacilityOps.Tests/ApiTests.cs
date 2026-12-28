@@ -94,11 +94,32 @@ public class ApiTests : IClassFixture<WebApplicationFactory<Program>>, IDisposab
 
         await yonetici.PostAsJsonAsync("/istasyonlar", new { ad = "Ankara Garı", sehir = "Ankara" });
         await yonetici.PostAsJsonAsync("/arizalar", new { istasyonId = 1, baslik = "Sinyal", oncelik = 2 });
-        await personel.PostAsJsonAsync("/arizalar/1/ata", new { kisi = "teknisyen" });
-        await personel.PostAsync("/arizalar/1/coz", null);
+        await yonetici.PostAsJsonAsync("/arizalar/1/ata", new { kisi = "Teknisyen" });
+        Assert.Equal(HttpStatusCode.OK, (await personel.PostAsync("/arizalar/1/coz", null)).StatusCode);
 
         Assert.Equal(HttpStatusCode.Forbidden, (await personel.PostAsync("/arizalar/1/kapat", null)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await yonetici.PostAsync("/arizalar/1/kapat", null)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Personel_AtayamazBaskasininArizasiniCozemezIstasyonEkleyemez()
+    {
+        var yonetici = await GirisliIstemci("mudur");
+        var personel = await GirisliIstemci("teknisyen");
+        await yonetici.PostAsJsonAsync("/istasyonlar", new { ad = "Ankara Garı", sehir = "Ankara" });
+        await yonetici.PostAsJsonAsync("/arizalar", new { istasyonId = 1, baslik = "Sinyal", oncelik = 2 });
+
+        var istasyon = await personel.PostAsJsonAsync("/istasyonlar", new { ad = "Sahte", sehir = "Ankara" });
+        Assert.Equal(HttpStatusCode.Forbidden, istasyon.StatusCode);
+        var ata = await personel.PostAsJsonAsync("/arizalar/1/ata", new { kisi = "teknisyen" });
+        Assert.Equal(HttpStatusCode.Forbidden, ata.StatusCode);
+
+        await yonetici.PostAsJsonAsync("/arizalar/1/ata", new { kisi = "ayse" });
+        var coz = await personel.PostAsync("/arizalar/1/coz", null);
+        Assert.Equal(HttpStatusCode.Forbidden, coz.StatusCode);
+        Assert.Equal("application/problem+json", coz.Content.Headers.ContentType!.MediaType);
+
+        Assert.Equal(HttpStatusCode.OK, (await yonetici.PostAsync("/arizalar/1/coz", null)).StatusCode);
     }
 
     [Fact]
