@@ -99,6 +99,9 @@ if (app.Configuration.GetValue("Proxy:GuvenilirBaslik", false))
 using (var scope = app.Services.CreateScope())
     scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
 
+// Canlı demo: Demo:Sifre verilmişse boş veritabanına kurgusal veri yüklenir.
+await DemoVerisi.YukleAsync(app);
+
 // Güvenlik başlıkları
 app.Use(async (ctx, next) =>
 {

@@ -1,0 +1,19 @@
+# Render Blueprint: ücretsiz canlı demo. SQLite dosyası kalıcı değildir; servis her uyandığında demo verisi yeniden yüklenir.
+services:
+  - type: web
+    name: facilityops-demo
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /saglik
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: Jwt__Key
+        generateValue: true
+      - key: Proxy__GuvenilirBaslik
+        value: "true"
+      - key: Demo__Sifre # "demo" kullanıcısının şifresi (en az 8 karakter)
+        sync: false
+      - key: Demo__YoneticiSifre # "yonetici" kullanıcısının şifresi (en az 8 karakter)
+        sync: false
